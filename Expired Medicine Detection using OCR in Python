@@ -1,0 +1,58 @@
+import cv2
+import easyocr
+import re
+from datetime import datetime
+
+# Initialize OCR reader
+reader = easyocr.Reader(['en'])
+
+# Load image
+image_path = "medicine.jpg"
+image = cv2.imread(image_path)
+
+# Convert to grayscale
+gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+# OCR text extraction
+results = reader.readtext(gray)
+
+# Combine detected text
+detected_text = " ".join([result[1] for result in results])
+
+print("Detected Text:")
+print(detected_text)
+
+# Date patterns (MM/YYYY or DD/MM/YYYY)
+date_patterns = [
+    r'\b\d{2}/\d{4}\b',
+    r'\b\d{2}/\d{2}/\d{4}\b'
+]
+
+expiry_date = None
+
+for pattern in date_patterns:
+    matches = re.findall(pattern, detected_text)
+
+    if matches:
+        expiry_date = matches[0]
+        break
+
+if expiry_date:
+    print("\nExpiry Date Found:", expiry_date)
+
+    try:
+        if len(expiry_date.split('/')) == 2:
+            exp = datetime.strptime(expiry_date, "%m/%Y")
+        else:
+            exp = datetime.strptime(expiry_date, "%d/%m/%Y")
+
+        current_date = datetime.now()
+
+        if exp < current_date:
+            print("⚠ Medicine is EXPIRED")
+        else:
+            print("✓ Medicine is VALID")
+    except:
+        print("Date format could not be processed.")
+else:
+    print("No expiry date detected.")
